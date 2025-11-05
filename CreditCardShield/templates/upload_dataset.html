@@ -1,0 +1,207 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="container">
+    <h1 class="mb-4"><i class="fas fa-file-upload me-2"></i>Upload Transaction Dataset</h1>
+    
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-transparent border-0">
+                    <h5 class="card-title mb-0">Upload CSV File</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" enctype="multipart/form-data">
+                        <div class="mb-4">
+                            <label for="dataset" class="form-label">Transaction Dataset (CSV)</label>
+                            <input class="form-control" type="file" id="dataset" name="dataset" accept=".csv" required>
+                            <div class="form-text mt-2">
+                                Upload a CSV file containing transaction data for analysis. The system will analyze the data and identify potentially fraudulent transactions.
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h6>CSV Format Requirements</h6>
+                            <p class="small text-muted mb-2">Your CSV file should include the following columns:</p>
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Column</th>
+                                            <th>Data Type</th>
+                                            <th>Description</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td><code>amount</code></td>
+                                            <td>Decimal</td>
+                                            <td>Transaction amount</td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>time</code> or <code>date</code></td>
+                                            <td>DateTime</td>
+                                            <td>Transaction timestamp (YYYY-MM-DD HH:MM:SS)</td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>merchant</code></td>
+                                            <td>String</td>
+                                            <td>Merchant name</td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>category</code></td>
+                                            <td>String</td>
+                                            <td>Transaction category</td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>location</code></td>
+                                            <td>String</td>
+                                            <td>Transaction location</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h6>Analysis Options</h6>
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" id="include_reports" name="include_reports" checked>
+                                <label class="form-check-label" for="include_reports">Generate detailed reports</label>
+                            </div>
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" id="import_transactions" name="import_transactions">
+                                <label class="form-check-label" for="import_transactions">Import transactions to my account</label>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label for="threshold" class="form-label">Fraud Detection Threshold</label>
+                            <div class="row align-items-center">
+                                <div class="col-md-8">
+                                    <input type="range" class="form-range" min="0" max="1" step="0.05" id="threshold" name="threshold" value="0.7">
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" id="threshold_display" value="70" min="0" max="100">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <small class="form-text text-muted">
+                                Transactions with fraud probability above this threshold will be flagged as potentially fraudulent.
+                            </small>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('download_sample_csv') }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-download me-1"></i> Download Sample CSV
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-upload me-1"></i> Upload & Analyze
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-transparent border-0">
+                    <h5 class="card-title mb-0">Why Upload Your Data?</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex mb-3">
+                        <div class="icon-box rounded-circle bg-primary bg-opacity-10 p-3 me-3">
+                            <i class="fas fa-search text-primary"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-1">Detect Fraud Patterns</h6>
+                            <p class="small text-muted mb-0">Our machine learning model will identify suspicious transactions in your dataset.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex mb-3">
+                        <div class="icon-box rounded-circle bg-success bg-opacity-10 p-3 me-3">
+                            <i class="fas fa-chart-pie text-success"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-1">Comprehensive Analysis</h6>
+                            <p class="small text-muted mb-0">Get detailed metrics and visualizations of your transaction data.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex mb-3">
+                        <div class="icon-box rounded-circle bg-info bg-opacity-10 p-3 me-3">
+                            <i class="fas fa-shield-alt text-info"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-1">Secure Processing</h6>
+                            <p class="small text-muted mb-0">Your data is processed securely and never shared with third parties.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex">
+                        <div class="icon-box rounded-circle bg-warning bg-opacity-10 p-3 me-3">
+                            <i class="fas fa-file-import text-warning"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-1">Optional Import</h6>
+                            <p class="small text-muted mb-0">Choose to import analyzed transactions to your account for future reference.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card border-0 shadow-sm bg-primary-subtle">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="fas fa-lightbulb me-2"></i>Pro Tips
+                    </h5>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            Include as many columns as possible for better analysis
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            Make sure dates are properly formatted
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            For large datasets, processing may take a few moments
+                        </li>
+                        <li>
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            Adjust the threshold based on your risk tolerance
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Sync the range slider with the number input
+    const thresholdSlider = document.getElementById('threshold');
+    const thresholdDisplay = document.getElementById('threshold_display');
+    
+    thresholdSlider.addEventListener('input', function() {
+        thresholdDisplay.value = Math.round(this.value * 100);
+    });
+    
+    thresholdDisplay.addEventListener('input', function() {
+        let value = parseInt(this.value);
+        if (isNaN(value)) value = 0;
+        if (value < 0) value = 0;
+        if (value > 100) value = 100;
+        
+        thresholdSlider.value = value / 100;
+        this.value = value;
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,157 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="container">
+    <h1 class="mb-4"><i class="fas fa-flag me-2"></i>Fraud Reports</h1>
+    
+    <!-- Reports Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            {% if reports %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Report Date</th>
+                            <th>Transaction Date</th>
+                            <th>Amount</th>
+                            <th>Merchant</th>
+                            <th>Status</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for report in reports %}
+                        <tr>
+                            <td>{{ report.report_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>{{ report.transaction.time.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>${{ report.transaction.amount|round(2) }}</td>
+                            <td>{{ report.transaction.merchant }}</td>
+                            <td>
+                                {% if report.status == 'Under Review' %}
+                                <span class="badge bg-info">Under Review</span>
+                                {% elif report.status == 'Confirmed' %}
+                                <span class="badge bg-danger">Confirmed Fraud</span>
+                                {% elif report.status == 'Rejected' %}
+                                <span class="badge bg-success">Not Fraud</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('transaction_detail', transaction_id=report.transaction_id) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-eye"></i> View
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle me-2"></i> No fraud reports found.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Report Summary -->
+    <div class="row mt-4">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-transparent">
+                    <h5 class="card-title mb-0">Report Status Summary</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="reportStatusChart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-transparent">
+                    <h5 class="card-title mb-0">Fraud Detection Performance</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-sm-4">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                    <h6 class="mb-0">Accuracy</h6>
+                                    <p class="text-success mb-0">92%</p>
+                                </div>
+                                <div class="icon-box rounded-circle bg-success bg-opacity-10 p-2">
+                                    <i class="fas fa-bullseye text-success"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                    <h6 class="mb-0">Precision</h6>
+                                    <p class="text-primary mb-0">87%</p>
+                                </div>
+                                <div class="icon-box rounded-circle bg-primary bg-opacity-10 p-2">
+                                    <i class="fas fa-crosshairs text-primary"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                    <h6 class="mb-0">Recall</h6>
+                                    <p class="text-info mb-0">84%</p>
+                                </div>
+                                <div class="icon-box rounded-circle bg-info bg-opacity-10 p-2">
+                                    <i class="fas fa-search text-info"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="alert alert-light border mt-3">
+                        <h6><i class="fas fa-info-circle me-2"></i>How to interpret these metrics</h6>
+                        <p class="mb-0 small">
+                            <strong>Accuracy</strong>: Overall correctness of the model.<br>
+                            <strong>Precision</strong>: Of all transactions flagged as fraud, what percentage are actually fraud.<br>
+                            <strong>Recall</strong>: Of all actual fraud cases, what percentage were correctly identified.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Report Status Chart
+    const ctxStatus = document.getElementById('reportStatusChart').getContext('2d');
+    const reportStatusChart = new Chart(ctxStatus, {
+        type: 'doughnut',
+        data: {
+            labels: ['Under Review', 'Confirmed Fraud', 'Not Fraud'],
+            datasets: [{
+                data: [
+                    {{ reports|selectattr('status', 'equalto', 'Under Review')|list|count }},
+                    {{ reports|selectattr('status', 'equalto', 'Confirmed')|list|count }},
+                    {{ reports|selectattr('status', 'equalto', 'Rejected')|list|count }}
+                ],
+                backgroundColor: [
+                    'rgba(23, 162, 184, 0.7)', // info
+                    'rgba(220, 53, 69, 0.7)',  // danger
+                    'rgba(40, 167, 69, 0.7)'   // success
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

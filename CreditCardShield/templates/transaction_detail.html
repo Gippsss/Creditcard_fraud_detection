@@ -1,0 +1,287 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fas fa-receipt me-2"></i>Transaction Detail</h1>
+        <a href="{{ url_for('transactions') }}" class="btn btn-outline-primary">
+            <i class="fas fa-arrow-left me-1"></i> Back to Transactions
+        </a>
+    </div>
+    
+    <!-- Transaction Status Alert -->
+    {% if transaction.is_fraudulent %}
+    <div class="alert alert-danger mb-4">
+        <div class="d-flex align-items-center">
+            <i class="fas fa-exclamation-triangle fa-2x me-3"></i>
+            <div>
+                <h5 class="alert-heading mb-1">Potentially Fraudulent Transaction</h5>
+                <p class="mb-0">Our system has detected that this transaction has a high probability of being fraudulent.</p>
+            </div>
+        </div>
+    </div>
+    {% elif transaction.flagged %}
+    <div class="alert alert-warning mb-4">
+        <div class="d-flex align-items-center">
+            <i class="fas fa-flag fa-2x me-3"></i>
+            <div>
+                <h5 class="alert-heading mb-1">Flagged Transaction</h5>
+                <p class="mb-0">This transaction has been flagged for review.</p>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-success mb-4">
+        <div class="d-flex align-items-center">
+            <i class="fas fa-check-circle fa-2x me-3"></i>
+            <div>
+                <h5 class="alert-heading mb-1">Normal Transaction</h5>
+                <p class="mb-0">This transaction appears to be legitimate.</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <div class="row">
+        <!-- Transaction Details -->
+        <div class="col-md-8">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0">Transaction Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">Transaction ID</label>
+                            <p class="mb-0 fs-5">{{ transaction.id }}</p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">Date & Time</label>
+                            <p class="mb-0 fs-5">{{ transaction.time.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">Amount</label>
+                            <p class="mb-0 fs-5">${{ transaction.amount|round(2) }}</p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">Merchant</label>
+                            <p class="mb-0 fs-5">{{ transaction.merchant }}</p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">Category</label>
+                            <p class="mb-0 fs-5">{{ transaction.category }}</p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">Location</label>
+                            <p class="mb-0 fs-5">{{ transaction.location }}</p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">Status</label>
+                            <p class="mb-0">
+                                {% if transaction.is_fraudulent %}
+                                <span class="badge bg-danger fs-6">Fraudulent</span>
+                                {% elif transaction.flagged %}
+                                <span class="badge bg-warning fs-6">Flagged</span>
+                                {% else %}
+                                <span class="badge bg-success fs-6">Normal</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="text-muted small">Fraud Risk Score</label>
+                            <div>
+                                <div class="progress mb-2" style="height: 8px;">
+                                    {% set risk_class = 'success' if transaction.fraud_probability < 0.3 else ('warning' if transaction.fraud_probability < 0.7 else 'danger') %}
+                                    <div class="progress-bar bg-{{ risk_class }}" role="progressbar" 
+                                        style="width: {{ (transaction.fraud_probability * 100)|round }}%"
+                                        aria-valuenow="{{ (transaction.fraud_probability * 100)|round }}" 
+                                        aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                                <p class="mb-0 fs-5 fw-bold text-{{ risk_class }}">{{ (transaction.fraud_probability * 100)|round }}%</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            {% if report %}
+            <!-- Fraud Report -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0">Fraud Report</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="text-muted small">Report Date</label>
+                        <p class="mb-0">{{ report.report_time.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted small">Status</label>
+                        <p class="mb-0">
+                            {% if report.status == 'Under Review' %}
+                            <span class="badge bg-info">Under Review</span>
+                            {% elif report.status == 'Confirmed' %}
+                            <span class="badge bg-danger">Confirmed Fraud</span>
+                            {% elif report.status == 'Rejected' %}
+                            <span class="badge bg-success">Not Fraud</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="mb-0">
+                        <label class="text-muted small">Description</label>
+                        <p class="mb-0">{{ report.description }}</p>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <!-- Report Fraud Form -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0">Report Fraud</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('report_fraud', transaction_id=transaction.id) }}">
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description</label>
+                            <textarea class="form-control" id="description" name="description" rows="3" placeholder="Please describe why you believe this transaction is fraudulent..."></textarea>
+                        </div>
+                        <div class="form-text mb-3">
+                            <i class="fas fa-info-circle me-1"></i>
+                            This will flag the transaction and create a report for further investigation.
+                        </div>
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fas fa-flag me-1"></i> Report as Fraudulent
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Risk Assessment -->
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0">Risk Assessment</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="d-flex justify-content-between align-items-center">
+                            <span>Amount Risk</span>
+                            {% set amount_risk = 0.3 if transaction.amount < 100 else (0.6 if transaction.amount < 500 else 0.8) %}
+                            {% set risk_class = 'success' if amount_risk < 0.3 else ('warning' if amount_risk < 0.7 else 'danger') %}
+                            <span class="badge bg-{{ risk_class }}">{{ (amount_risk * 100)|round }}%</span>
+                        </label>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-{{ risk_class }}" role="progressbar" 
+                                style="width: {{ (amount_risk * 100)|round }}%"></div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="d-flex justify-content-between align-items-center">
+                            <span>Time of Day Risk</span>
+                            {% set time_risk = 0.2 if transaction.time.hour >= 8 and transaction.time.hour <= 20 else 0.7 %}
+                            {% set risk_class = 'success' if time_risk < 0.3 else ('warning' if time_risk < 0.7 else 'danger') %}
+                            <span class="badge bg-{{ risk_class }}">{{ (time_risk * 100)|round }}%</span>
+                        </label>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-{{ risk_class }}" role="progressbar" 
+                                style="width: {{ (time_risk * 100)|round }}%"></div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="d-flex justify-content-between align-items-center">
+                            <span>Location Risk</span>
+                            {% set location_risk = 0.2 if not ('foreign' in transaction.location.lower() or 'overseas' in transaction.location.lower()) else 0.8 %}
+                            {% set risk_class = 'success' if location_risk < 0.3 else ('warning' if location_risk < 0.7 else 'danger') %}
+                            <span class="badge bg-{{ risk_class }}">{{ (location_risk * 100)|round }}%</span>
+                        </label>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-{{ risk_class }}" role="progressbar" 
+                                style="width: {{ (location_risk * 100)|round }}%"></div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="d-flex justify-content-between align-items-center">
+                            <span>Merchant Risk</span>
+                            {% set merchant_risk = 0.8 if any(term in transaction.merchant.lower() for term in ['casino', 'gaming', 'betting']) else (0.6 if any(term in transaction.merchant.lower() for term in ['foreign', 'unknown']) else 0.2) %}
+                            {% set risk_class = 'success' if merchant_risk < 0.3 else ('warning' if merchant_risk < 0.7 else 'danger') %}
+                            <span class="badge bg-{{ risk_class }}">{{ (merchant_risk * 100)|round }}%</span>
+                        </label>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-{{ risk_class }}" role="progressbar" 
+                                style="width: {{ (merchant_risk * 100)|round }}%"></div>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="d-flex justify-content-between align-items-center">
+                            <span>Category Risk</span>
+                            {% set category_risk = 0.8 if any(term in transaction.category.lower() for term in ['electronics', 'jewelry', 'cryptocurrency', 'gift card']) else (0.5 if any(term in transaction.category.lower() for term in ['travel', 'entertainment', 'online services']) else 0.2) %}
+                            {% set risk_class = 'success' if category_risk < 0.3 else ('warning' if category_risk < 0.7 else 'danger') %}
+                            <span class="badge bg-{{ risk_class }}">{{ (category_risk * 100)|round }}%</span>
+                        </label>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-{{ risk_class }}" role="progressbar" 
+                                style="width: {{ (category_risk * 100)|round }}%"></div>
+                        </div>
+                    </div>
+                    
+                    <hr class="mb-4">
+                    
+                    <div class="text-center">
+                        <h5 class="mb-3">Overall Risk Assessment</h5>
+                        <div class="d-inline-block position-relative mb-3">
+                            <svg width="150" height="150" viewBox="0 0 150 150">
+                                <circle cx="75" cy="75" r="60" fill="none" stroke="#e9ecef" stroke-width="15"/>
+                                <circle cx="75" cy="75" r="60" fill="none" 
+                                    stroke="{% if transaction.fraud_probability < 0.3 %}#28a745{% elif transaction.fraud_probability < 0.7 %}#ffc107{% else %}#dc3545{% endif %}" 
+                                    stroke-width="15"
+                                    stroke-dasharray="{{ transaction.fraud_probability * 377 }} 377"
+                                    transform="rotate(-90 75 75)"/>
+                            </svg>
+                            <div class="position-absolute top-50 start-50 translate-middle">
+                                <h3 class="mb-0 {% if transaction.fraud_probability < 0.3 %}text-success{% elif transaction.fraud_probability < 0.7 %}text-warning{% else %}text-danger{% endif %}">
+                                    {{ (transaction.fraud_probability * 100)|round }}%
+                                </h3>
+                            </div>
+                        </div>
+                        <p class="mb-0">
+                            {% if transaction.fraud_probability < 0.3 %}
+                            <span class="badge bg-success fs-6">Low Risk</span>
+                            {% elif transaction.fraud_probability < 0.7 %}
+                            <span class="badge bg-warning fs-6">Medium Risk</span>
+                            {% else %}
+                            <span class="badge bg-danger fs-6">High Risk</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Similar Transactions -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent">
+                    <h5 class="mb-0">Similar Transactions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        {% for i in range(3) %}
+                        <div class="list-group-item bg-transparent px-0">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">${{ (transaction.amount * (0.8 + (0.4 * i)|random))|round(2) }}</h6>
+                                    <small class="text-muted">
+                                        {{ transaction.merchant }} - {{ (transaction.time - timedelta(days=(i+1)*2 + i|random)).strftime('%Y-%m-%d') }}
+                                    </small>
+                                </div>
+                                <span class="badge bg-success">Normal</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

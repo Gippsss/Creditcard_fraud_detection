@@ -1,0 +1,179 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fas fa-exchange-alt me-2"></i>Transactions</h1>
+        <a href="{{ url_for('add_transaction') }}" class="btn btn-primary">
+            <i class="fas fa-plus-circle me-1"></i> Add Transaction
+        </a>
+    </div>
+    
+    <!-- Filters -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent">
+            <h5 class="mb-0">Filters</h5>
+        </div>
+        <div class="card-body">
+            <form method="get" action="{{ url_for('transactions') }}" class="row g-3">
+                <div class="col-md-6 col-lg-3">
+                    <label for="amount_min" class="form-label">Min Amount</label>
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        <input type="number" step="0.01" min="0" class="form-control" id="amount_min" name="amount_min" value="{{ request.args.get('amount_min', '') }}">
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <label for="amount_max" class="form-label">Max Amount</label>
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        <input type="number" step="0.01" min="0" class="form-control" id="amount_max" name="amount_max" value="{{ request.args.get('amount_max', '') }}">
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <label for="date_from" class="form-label">From Date</label>
+                    <input type="date" class="form-control" id="date_from" name="date_from" value="{{ request.args.get('date_from', '') }}">
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <label for="date_to" class="form-label">To Date</label>
+                    <input type="date" class="form-control" id="date_to" name="date_to" value="{{ request.args.get('date_to', '') }}">
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <label class="form-label">Fraud Status</label>
+                    <div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="fraud" id="fraud_all" value="" {% if not request.args.get('fraud') %}checked{% endif %}>
+                            <label class="form-check-label" for="fraud_all">All</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="fraud" id="fraud_yes" value="true" {% if request.args.get('fraud') == 'true' %}checked{% endif %}>
+                            <label class="form-check-label" for="fraud_yes">Fraudulent</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="fraud" id="fraud_no" value="false" {% if request.args.get('fraud') == 'false' %}checked{% endif %}>
+                            <label class="form-check-label" for="fraud_no">Normal</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <label class="form-label">Flagged Status</label>
+                    <div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="flagged" id="flagged_all" value="" {% if not request.args.get('flagged') %}checked{% endif %}>
+                            <label class="form-check-label" for="flagged_all">All</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="flagged" id="flagged_yes" value="true" {% if request.args.get('flagged') == 'true' %}checked{% endif %}>
+                            <label class="form-check-label" for="flagged_yes">Flagged</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="flagged" id="flagged_no" value="false" {% if request.args.get('flagged') == 'false' %}checked{% endif %}>
+                            <label class="form-check-label" for="flagged_no">Not Flagged</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 mt-3">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-filter me-1"></i> Apply Filters
+                    </button>
+                    <a href="{{ url_for('transactions') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-undo me-1"></i> Reset Filters
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Transactions Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Amount</th>
+                            <th>Merchant</th>
+                            <th>Category</th>
+                            <th>Location</th>
+                            <th>Status</th>
+                            <th>Risk</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in transactions.items %}
+                        <tr>
+                            <td>{{ transaction.time.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>${{ transaction.amount|round(2) }}</td>
+                            <td>{{ transaction.merchant }}</td>
+                            <td>{{ transaction.category }}</td>
+                            <td>{{ transaction.location }}</td>
+                            <td>
+                                {% if transaction.is_fraudulent %}
+                                <span class="badge bg-danger">Fraud</span>
+                                {% elif transaction.flagged %}
+                                <span class="badge bg-warning">Flagged</span>
+                                {% else %}
+                                <span class="badge bg-success">Normal</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="progress" style="height: 6px;">
+                                    {% set risk_class = 'success' if transaction.fraud_probability < 0.3 else ('warning' if transaction.fraud_probability < 0.7 else 'danger') %}
+                                    <div class="progress-bar bg-{{ risk_class }}" role="progressbar" 
+                                        style="width: {{ (transaction.fraud_probability * 100)|round }}%"
+                                        aria-valuenow="{{ (transaction.fraud_probability * 100)|round }}" 
+                                        aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                                <small class="text-muted">{{ (transaction.fraud_probability * 100)|round }}%</small>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('transaction_detail', transaction_id=transaction.id) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center">No transactions found</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            {% if transactions.pages > 1 %}
+            <nav aria-label="Transaction pagination">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item {% if transactions.page == 1 %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('transactions', page=transactions.prev_num, **request.args) if transactions.has_prev else '#' }}">
+                            <i class="fas fa-chevron-left"></i> Previous
+                        </a>
+                    </li>
+                    
+                    {% for page_num in transactions.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if page_num %}
+                            <li class="page-item {% if page_num == transactions.page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('transactions', page=page_num, **request.args) }}">{{ page_num }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    <li class="page-item {% if transactions.page == transactions.pages %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('transactions', page=transactions.next_num, **request.args) if transactions.has_next else '#' }}">
+                            Next <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

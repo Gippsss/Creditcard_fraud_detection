@@ -1,0 +1,498 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fas fa-chart-line me-2"></i>Analysis Results</h1>
+        <a href="{{ url_for('upload_dataset') }}" class="btn btn-outline-primary">
+            <i class="fas fa-upload me-1"></i> Upload Another Dataset
+        </a>
+    </div>
+    
+    <!-- Analysis Summary Card -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent">
+            <h5 class="card-title mb-0">Fraud Analysis Summary</h5>
+        </div>
+        <div class="card-body">
+            <div class="row mb-4">
+                <div class="col-md-3 mb-3 mb-md-0">
+                    <div class="d-flex align-items-center">
+                        <div class="icon-box rounded-circle bg-primary bg-opacity-10 p-3 me-3">
+                            <i class="fas fa-exchange-alt text-primary"></i>
+                        </div>
+                        <div>
+                            <h6 class="text-muted mb-1">Total Transactions</h6>
+                            <h3 class="mb-0">{{ results.total_transactions if results is defined else total_transactions }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3 mb-md-0">
+                    <div class="d-flex align-items-center">
+                        <div class="icon-box rounded-circle bg-warning bg-opacity-10 p-3 me-3">
+                            <i class="fas fa-exclamation-triangle text-warning"></i>
+                        </div>
+                        <div>
+                            <h6 class="text-muted mb-1">Flagged Transactions</h6>
+                            <h3 class="mb-0">{{ results.flagged_count if results is defined else flagged_count }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3 mb-md-0">
+                    <div class="d-flex align-items-center">
+                        <div class="icon-box rounded-circle bg-danger bg-opacity-10 p-3 me-3">
+                            <i class="fas fa-ban text-danger"></i>
+                        </div>
+                        <div>
+                            <h6 class="text-muted mb-1">High Risk Transactions</h6>
+                            <h3 class="mb-0">{{ results.high_risk_count if results is defined else high_risk_count }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="d-flex align-items-center">
+                        <div class="icon-box rounded-circle bg-success bg-opacity-10 p-3 me-3">
+                            <i class="fas fa-percentage text-success"></i>
+                        </div>
+                        <div>
+                            <h6 class="text-muted mb-1">Fraud Detection Rate</h6>
+                            <h3 class="mb-0">{{ results.fraud_rate if results is defined else fraud_rate }}%</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <hr class="my-4">
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <h6 class="mb-3">Risk Distribution</h6>
+                    <canvas id="riskDistributionChart" height="200"></canvas>
+                </div>
+                <div class="col-md-6">
+                    <h6 class="mb-3">Risk Categories</h6>
+                    <div class="d-flex align-items-center mb-2">
+                        <div style="width: 16px; height: 16px;" class="bg-success rounded-circle me-2"></div>
+                        <span class="me-2">Low Risk (0-30%):</span>
+                        <span class="fw-bold">{{ results.low_risk_count if results is defined else low_risk_count }}</span>
+                        <span class="ms-1 text-muted small">({{ results.low_risk_percentage if results is defined else low_risk_percentage }}%)</span>
+                    </div>
+                    <div class="d-flex align-items-center mb-2">
+                        <div style="width: 16px; height: 16px;" class="bg-warning rounded-circle me-2"></div>
+                        <span class="me-2">Medium Risk (30-70%):</span>
+                        <span class="fw-bold">{{ results.medium_risk_count if results is defined else medium_risk_count }}</span>
+                        <span class="ms-1 text-muted small">({{ results.medium_risk_percentage if results is defined else medium_risk_percentage }}%)</span>
+                    </div>
+                    <div class="d-flex align-items-center mb-2">
+                        <div style="width: 16px; height: 16px;" class="bg-danger rounded-circle me-2"></div>
+                        <span class="me-2">High Risk (70-100%):</span>
+                        <span class="fw-bold">{{ results.high_risk_count if results is defined else high_risk_count }}</span>
+                        <span class="ms-1 text-muted small">({{ results.high_risk_percentage if results is defined else high_risk_percentage }}%)</span>
+                    </div>
+                    
+                    <div class="alert alert-{{ 'success' if (results.high_risk_percentage if results is defined else high_risk_percentage) < 5 else ('warning' if (results.high_risk_percentage if results is defined else high_risk_percentage) < 15 else 'danger') }} mt-3">
+                        <div class="d-flex">
+                            <div class="me-3">
+                                <i class="fas {{ 'fa-check-circle' if (results.high_risk_percentage if results is defined else high_risk_percentage) < 5 else ('fa-exclamation-circle' if (results.high_risk_percentage if results is defined else high_risk_percentage) < 15 else 'fa-exclamation-triangle') }} fa-lg"></i>
+                            </div>
+                            <div>
+                                <h6 class="alert-heading mb-1">
+                                    {% set risk_percentage = results.high_risk_percentage if results is defined else high_risk_percentage %}
+                                    {% if risk_percentage < 5 %}
+                                        Low Fraud Risk Detected
+                                    {% elif risk_percentage < 15 %}
+                                        Moderate Fraud Risk Detected
+                                    {% else %}
+                                        High Fraud Risk Detected
+                                    {% endif %}
+                                </h6>
+                                <p class="mb-0 small">
+                                    {% set risk_percentage = results.high_risk_percentage if results is defined else high_risk_percentage %}
+                                    {% if risk_percentage < 5 %}
+                                        Your dataset shows minimal signs of fraudulent activity.
+                                    {% elif risk_percentage < 15 %}
+                                        Your dataset shows some potentially suspicious transactions.
+                                    {% else %}
+                                        Your dataset contains a significant number of likely fraudulent transactions.
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Temporal Analysis -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent">
+            <h5 class="card-title mb-0">Temporal Analysis</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-lg-8">
+                    <canvas id="temporalChart" height="250"></canvas>
+                </div>
+                <div class="col-lg-4">
+                    <h6 class="mb-3">Time Pattern Insights</h6>
+                    
+                    <div class="mb-3">
+                        <h6 class="fw-normal text-muted mb-2">Hourly Distribution</h6>
+                        <div class="d-flex flex-wrap">
+                            {% set hourly = results.hourly_distribution if results is defined else hourly_distribution %}
+                            {% for period, count in hourly.items() %}
+                                <div class="me-3 mb-2">
+                                    <span class="badge {{ 'bg-danger' if period == 'Late Night' else ('bg-warning' if period == 'Evening' else 'bg-success') }}">{{ period }}</span>
+                                    <span class="ms-1">{{ count }}</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h6 class="fw-normal text-muted mb-2">Peak Transaction Times</h6>
+                        <div class="d-flex flex-wrap">
+                            {% set peaks = results.peak_times if results is defined else peak_times %}
+                            {% for time, count in peaks.items() %}
+                                <div class="me-3 mb-2">
+                                    <span class="badge bg-primary">{{ time }}</span>
+                                    <span class="ms-1">{{ count }}</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <div class="d-flex">
+                            <div class="me-3">
+                                <i class="fas fa-info-circle fa-lg"></i>
+                            </div>
+                            <div>
+                                <h6 class="alert-heading mb-1">Temporal Pattern Analysis</h6>
+                                <p class="mb-0 small">
+                                    {{ results.time_analysis_message if results is defined else time_analysis_message }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Transaction Category Analysis -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent">
+            <h5 class="card-title mb-0">Category Analysis</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-lg-5">
+                    <canvas id="categoryChart" height="250"></canvas>
+                </div>
+                <div class="col-lg-7">
+                    <h6 class="mb-3">Category Risk Profile</h6>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Category</th>
+                                    <th>Transactions</th>
+                                    <th>Avg. Amount</th>
+                                    <th>Flagged</th>
+                                    <th>Risk Level</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% set categories = results.category_risks if results is defined else category_risks %}
+                                {% for category in categories %}
+                                <tr>
+                                    <td>{{ category.name }}</td>
+                                    <td>{{ category.count }}</td>
+                                    <td>${{ category.avg_amount|round(2) }}</td>
+                                    <td>{{ category.flagged_count }} ({{ category.flagged_percentage }}%)</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="progress flex-grow-1 me-2" style="height: 6px;">
+                                                {% set risk_class = 'success' if category.risk < 0.3 else ('warning' if category.risk < 0.7 else 'danger') %}
+                                                <div class="progress-bar bg-{{ risk_class }}" role="progressbar" 
+                                                    style="width: {{ (category.risk * 100)|round }}%"></div>
+                                            </div>
+                                            <span class="badge bg-{{ risk_class }}">{{ (category.risk * 100)|round }}%</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Flagged Transactions -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">Flagged Transactions</h5>
+            {% if import_option %}
+            <form method="POST" action="{{ url_for('import_flagged_transactions') }}">
+                <input type="hidden" name="session_id" value="{{ session_id }}">
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="fas fa-file-import me-1"></i> Import to My Account
+                </button>
+            </form>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Date & Time</th>
+                            <th>Amount</th>
+                            <th>Merchant</th>
+                            <th>Category</th>
+                            <th>Location</th>
+                            <th>Risk Score</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in results.flagged_transactions if results is defined else flagged_transactions %}
+                        <tr>
+                            <td>
+                                {% if transaction.time is string %}
+                                    {{ transaction.time }}
+                                {% else %}
+                                    {{ transaction.time.strftime('%Y-%m-%d %H:%M') }}
+                                {% endif %}
+                            </td>
+                            <td>${{ transaction.amount|round(2) }}</td>
+                            <td>{{ transaction.merchant }}</td>
+                            <td>{{ transaction.category }}</td>
+                            <td>{{ transaction.location }}</td>
+                            <td>
+                                <div class="progress" style="height: 6px;">
+                                    {% set risk_class = 'success' if transaction.fraud_probability < 0.3 else ('warning' if transaction.fraud_probability < 0.7 else 'danger') %}
+                                    <div class="progress-bar bg-{{ risk_class }}" role="progressbar" 
+                                        style="width: {{ (transaction.fraud_probability * 100)|round }}%"></div>
+                                </div>
+                                <small class="text-muted">{{ (transaction.fraud_probability * 100)|round }}%</small>
+                            </td>
+                            <td>
+                                <span class="badge {{ 'bg-danger' if transaction.fraud_probability >= 0.8 else 'bg-warning' }}">
+                                    {{ 'Likely Fraud' if transaction.fraud_probability >= 0.8 else 'Suspicious' }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center">No flagged transactions found</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recommendations -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-transparent">
+            <h5 class="card-title mb-0">Recommendations</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6 class="mb-3">Prevention Measures</h6>
+                    <ul class="list-group list-group-flush">
+                        {% for measure in results.prevention_measures if results is defined else prevention_measures %}
+                            <li class="list-group-item bg-transparent px-0">
+                                <div class="d-flex">
+                                    <div class="me-3">
+                                        <i class="fas fa-shield-alt text-primary"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="mb-1">{{ measure.title }}</h6>
+                                        <p class="small text-muted mb-0">{{ measure.description }}</p>
+                                    </div>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h6 class="mb-3">Follow-up Actions</h6>
+                    <ul class="list-group list-group-flush">
+                        {% for action in results.followup_actions if results is defined else followup_actions %}
+                            <li class="list-group-item bg-transparent px-0">
+                                <div class="d-flex">
+                                    <div class="me-3">
+                                        <i class="fas fa-check-circle text-success"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="mb-1">{{ action.title }}</h6>
+                                        <p class="small text-muted mb-0">{{ action.description }}</p>
+                                    </div>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="alert alert-primary mt-4">
+                <div class="d-flex">
+                    <div class="me-3">
+                        <i class="fas fa-lightbulb fa-lg"></i>
+                    </div>
+                    <div>
+                        <h6 class="alert-heading mb-1">Overall Assessment</h6>
+                        <p class="mb-0 small">
+                            {{ results.overall_assessment if results is defined else overall_assessment }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Risk Distribution Chart
+        const ctxRisk = document.getElementById('riskDistributionChart').getContext('2d');
+        new Chart(ctxRisk, {
+            type: 'bar',
+            data: {
+                labels: ['0-10%', '10-20%', '20-30%', '30-40%', '40-50%', '50-60%', '60-70%', '70-80%', '80-90%', '90-100%'],
+                datasets: [{
+                    label: 'Number of Transactions',
+                    data: {{ results.risk_distribution|tojson if results is defined else risk_distribution|tojson }},
+                    backgroundColor: function(context) {
+                        const index = context.dataIndex;
+                        const value = index / 10; // 0 to 1 range
+                        
+                        if (value < 0.3) return 'rgba(40, 167, 69, 0.7)'; // green
+                        if (value < 0.7) return 'rgba(255, 193, 7, 0.7)'; // yellow
+                        return 'rgba(220, 53, 69, 0.7)'; // red
+                    },
+                    borderColor: function(context) {
+                        const index = context.dataIndex;
+                        const value = index / 10; // 0 to 1 range
+                        
+                        if (value < 0.3) return 'rgba(40, 167, 69, 1)'; // green
+                        if (value < 0.7) return 'rgba(255, 193, 7, 1)'; // yellow
+                        return 'rgba(220, 53, 69, 1)'; // red
+                    },
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Number of Transactions'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Risk Score Range'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+        
+        // Temporal Chart
+        const ctxTemporal = document.getElementById('temporalChart').getContext('2d');
+        new Chart(ctxTemporal, {
+            type: 'line',
+            data: {
+                labels: {{ results.temporal_data.dates|tojson if results is defined else temporal_data.dates|tojson }},
+                datasets: [
+                    {
+                        label: 'Transaction Count',
+                        data: {{ results.temporal_data.counts|tojson if results is defined else temporal_data.counts|tojson }},
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Flagged Transactions',
+                        data: {{ results.temporal_data.flagged|tojson if results is defined else temporal_data.flagged|tojson }},
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Number of Transactions'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Date'
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Category Chart
+        const ctxCategory = document.getElementById('categoryChart').getContext('2d');
+        new Chart(ctxCategory, {
+            type: 'doughnut',
+            data: {
+                labels: {{ results.category_data.labels|tojson if results is defined else category_data.labels|tojson }},
+                datasets: [{
+                    data: {{ results.category_data.values|tojson if results is defined else category_data.values|tojson }},
+                    backgroundColor: [
+                        'rgba(54, 162, 235, 0.7)',
+                        'rgba(255, 99, 132, 0.7)',
+                        'rgba(255, 206, 86, 0.7)',
+                        'rgba(75, 192, 192, 0.7)',
+                        'rgba(153, 102, 255, 0.7)',
+                        'rgba(255, 159, 64, 0.7)',
+                        'rgba(199, 199, 199, 0.7)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

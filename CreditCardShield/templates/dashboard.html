@@ -1,0 +1,389 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="container">
+    <h1 class="mb-4"><i class="fas fa-chart-line me-2"></i>Dashboard</h1>
+    
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Total Transactions</h6>
+                            <h2 class="mb-0">{{ total_transactions }}</h2>
+                        </div>
+                        <div class="icon-box rounded-circle bg-primary bg-opacity-10 p-3">
+                            <i class="fas fa-exchange-alt text-primary fa-lg"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Flagged Transactions</h6>
+                            <h2 class="mb-0">{{ flagged_transactions }}</h2>
+                        </div>
+                        <div class="icon-box rounded-circle bg-warning bg-opacity-10 p-3">
+                            <i class="fas fa-exclamation-triangle text-warning fa-lg"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">Fraud Detection Rate</h6>
+                            <h2 class="mb-0">{{ (flagged_transactions / total_transactions * 100)|round(1) if total_transactions > 0 else 0 }}%</h2>
+                        </div>
+                        <div class="icon-box rounded-circle bg-info bg-opacity-10 p-3">
+                            <i class="fas fa-shield-alt text-info fa-lg"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0 d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">Transaction History</h5>
+                    <div class="btn-group" role="group">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-period="7">Week</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary active" data-period="30">Month</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-period="90">Quarter</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <canvas id="transactionChart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-transparent border-0">
+                    <h5 class="card-title mb-0">Transaction Categories</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="categoryChart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Fraud Risk Distribution -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0">
+                    <h5 class="card-title mb-0">Fraud Risk Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="riskDistributionChart" height="100"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Transactions Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0 d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">Recent Transactions</h5>
+                    <a href="{{ url_for('transactions') }}" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Amount</th>
+                                    <th>Merchant</th>
+                                    <th>Category</th>
+                                    <th>Status</th>
+                                    <th>Risk</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for transaction in recent_transactions %}
+                                <tr>
+                                    <td>{{ transaction.time.strftime('%Y-%m-%d %H:%M') }}</td>
+                                    <td>${{ transaction.amount|round(2) }}</td>
+                                    <td>{{ transaction.merchant }}</td>
+                                    <td>{{ transaction.category }}</td>
+                                    <td>
+                                        {% if transaction.is_fraudulent %}
+                                        <span class="badge bg-danger">Fraud</span>
+                                        {% elif transaction.flagged %}
+                                        <span class="badge bg-warning">Flagged</span>
+                                        {% else %}
+                                        <span class="badge bg-success">Normal</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="progress" style="height: 6px;">
+                                            {% set risk_class = 'success' if transaction.fraud_probability < 0.3 else ('warning' if transaction.fraud_probability < 0.7 else 'danger') %}
+                                            <div class="progress-bar bg-{{ risk_class }}" role="progressbar" 
+                                                style="width: {{ (transaction.fraud_probability * 100)|round }}%"
+                                                aria-valuenow="{{ (transaction.fraud_probability * 100)|round }}" 
+                                                aria-valuemin="0" aria-valuemax="100"></div>
+                                        </div>
+                                        <small class="text-muted">{{ (transaction.fraud_probability * 100)|round }}%</small>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center">No transactions found</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Dataset Upload Feature Promotion -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm bg-primary bg-opacity-10">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-lg-8">
+                            <h4 class="mb-2">
+                                <i class="fas fa-file-upload me-2"></i>NEW: Analyze Custom Transaction Datasets
+                            </h4>
+                            <p class="mb-0">
+                                Upload your CSV files to detect fraud patterns, generate insights, and receive customized prevention recommendations.
+                                Our machine learning model will analyze your transaction data and identify suspicious activities.
+                            </p>
+                        </div>
+                        <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+                            <a href="{{ url_for('upload_dataset') }}" class="btn btn-primary">
+                                <i class="fas fa-upload me-1"></i> Upload Dataset Now
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>
+    // Transaction history chart
+    const ctx = document.getElementById('transactionChart').getContext('2d');
+    const transactionChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {{ dates|tojson }},
+            datasets: [
+                {
+                    label: 'Transactions',
+                    data: {{ counts|tojson }},
+                    backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 2,
+                    tension: 0.4
+                },
+                {
+                    label: 'Amounts ($)',
+                    data: {{ amounts|tojson }},
+                    backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                    borderColor: 'rgba(255, 99, 132, 1)',
+                    borderWidth: 2,
+                    tension: 0.4,
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Transaction Count'
+                    }
+                },
+                y1: {
+                    position: 'right',
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Amount ($)'
+                    },
+                    grid: {
+                        drawOnChartArea: false
+                    }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Date'
+                    }
+                }
+            }
+        }
+    });
+
+    // Category chart
+    const ctxCategory = document.getElementById('categoryChart').getContext('2d');
+    const categoryChart = new Chart(ctxCategory, {
+        type: 'doughnut',
+        data: {
+            labels: {{ category_names|tojson }},
+            datasets: [{
+                data: {{ category_counts|tojson }},
+                backgroundColor: [
+                    'rgba(54, 162, 235, 0.7)',
+                    'rgba(255, 99, 132, 0.7)',
+                    'rgba(255, 206, 86, 0.7)',
+                    'rgba(75, 192, 192, 0.7)',
+                    'rgba(153, 102, 255, 0.7)',
+                    'rgba(255, 159, 64, 0.7)',
+                    'rgba(199, 199, 199, 0.7)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'right',
+                }
+            }
+        }
+    });
+    
+    // Risk Distribution Chart
+    const ctxRisk = document.getElementById('riskDistributionChart').getContext('2d');
+    
+    // Create some dummy data for the risk distribution histogram
+    const riskLabels = ['0-10%', '10-20%', '20-30%', '30-40%', '40-50%', '50-60%', '60-70%', '70-80%', '80-90%', '90-100%'];
+    const riskCounts = [18, 12, 8, 5, 3, 2, 1, 1, 0, 1];
+    
+    const riskChart = new Chart(ctxRisk, {
+        type: 'bar',
+        data: {
+            labels: riskLabels,
+            datasets: [{
+                label: 'Number of Transactions',
+                data: riskCounts,
+                backgroundColor: function(context) {
+                    const index = context.dataIndex;
+                    const value = index / 10; // 0 to 1 range
+                    
+                    if (value < 0.3) return 'rgba(40, 167, 69, 0.7)'; // green
+                    if (value < 0.7) return 'rgba(255, 193, 7, 0.7)'; // yellow
+                    return 'rgba(220, 53, 69, 0.7)'; // red
+                },
+                borderColor: function(context) {
+                    const index = context.dataIndex;
+                    const value = index / 10; // 0 to 1 range
+                    
+                    if (value < 0.3) return 'rgba(40, 167, 69, 1)'; // green
+                    if (value < 0.7) return 'rgba(255, 193, 7, 1)'; // yellow
+                    return 'rgba(220, 53, 69, 1)'; // red
+                },
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Number of Transactions'
+                    }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Fraud Risk Score'
+                    }
+                }
+            },
+            plugins: {
+                title: {
+                    display: true,
+                    text: 'Distribution of Transaction Risk Scores'
+                }
+            }
+        }
+    });
+
+    // Period selector for transaction chart
+    document.querySelectorAll('[data-period]').forEach(button => {
+        button.addEventListener('click', function() {
+            const period = this.dataset.period;
+            
+            // Remove active class from all buttons
+            document.querySelectorAll('[data-period]').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Add active class to clicked button
+            this.classList.add('active');
+            
+            // Here you would normally fetch data for the selected period
+            // For demo, we'll just update the chart with random data
+            fetchChartData(period);
+        });
+    });
+    
+    function fetchChartData(days) {
+        fetch(`/api/chart_data?days=${days}`)
+            .then(response => response.json())
+            .then(data => {
+                // Update transaction chart
+                transactionChart.data.labels = data.transaction_dates;
+                transactionChart.data.datasets[0].data = data.transaction_counts;
+                transactionChart.update();
+                
+                // Update category chart if needed
+                if (data.categories && data.category_counts) {
+                    categoryChart.data.labels = data.categories;
+                    categoryChart.data.datasets[0].data = data.category_counts;
+                    categoryChart.update();
+                }
+                
+                // Update risk distribution chart if needed
+                if (data.probabilities) {
+                    // Process probabilities into histogram bins
+                    const binCounts = Array(10).fill(0);
+                    data.probabilities.forEach(prob => {
+                        const binIndex = Math.min(Math.floor(prob * 10), 9);
+                        binCounts[binIndex]++;
+                    });
+                    
+                    riskChart.data.datasets[0].data = binCounts;
+                    riskChart.update();
+                }
+            })
+            .catch(error => console.error('Error fetching chart data:', error));
+    }
+</script>
+{% endblock %}

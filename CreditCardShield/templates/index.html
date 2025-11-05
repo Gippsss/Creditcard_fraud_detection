@@ -1,0 +1,139 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row align-items-center justify-content-between pt-5">
+        <div class="col-lg-6">
+            <h1 class="display-4 fw-bold mb-4">Credit Card Fraud Detection System</h1>
+            <p class="lead mb-4">Protecting your financial security with advanced machine learning technology</p>
+            <div class="mb-5">
+                <p>Our intelligent system helps you:</p>
+                <ul class="list-group list-group-flush mb-4">
+                    <li class="list-group-item bg-transparent"><i class="fas fa-check-circle text-success me-2"></i> Detect fraudulent transactions in real-time</li>
+                    <li class="list-group-item bg-transparent"><i class="fas fa-check-circle text-success me-2"></i> Visualize transaction patterns and anomalies</li>
+                    <li class="list-group-item bg-transparent"><i class="fas fa-check-circle text-success me-2"></i> Monitor your account activity</li>
+                    <li class="list-group-item bg-transparent"><i class="fas fa-check-circle text-success me-2"></i> Report suspicious transactions</li>
+                </ul>
+            </div>
+            <div class="d-grid gap-2 d-md-flex">
+                <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg px-4 me-md-2">Get Started</a>
+                <a href="{{ url_for('login') }}" class="btn btn-outline-secondary btn-lg px-4">Login</a>
+            </div>
+        </div>
+        <div class="col-lg-5 d-none d-lg-block">
+            <div class="text-center">
+                <svg class="img-fluid" width="500" height="400" viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Credit card illustration -->
+                    <rect x="100" y="100" width="400" height="250" rx="15" ry="15" fill="#2A3542" stroke="#4a5568" stroke-width="2"/>
+                    <rect x="130" y="150" width="60" height="40" rx="5" ry="5" fill="#gold" opacity="0.7"/>
+                    <line x1="130" y1="220" x2="250" y2="220" stroke="#d1d5db" stroke-width="10" stroke-linecap="round"/>
+                    <line x1="130" y1="250" x2="200" y2="250" stroke="#d1d5db" stroke-width="10" stroke-linecap="round"/>
+                    
+                    <!-- Shield with lock -->
+                    <path d="M450,175 L400,150 L350,175 L350,225 C350,250 400,275 400,275 C400,275 450,250 450,225 L450,175 Z" fill="#4f46e5" stroke="#4338ca" stroke-width="2"/>
+                    <circle cx="400" cy="210" r="15" fill="#1e1b4b"/>
+                    <rect x="395" y="200" width="10" height="20" rx="2" ry="2" fill="#c7d2fe"/>
+                    <line x1="400" y1="200" x2="400" y2="205" stroke="#c7d2fe" stroke-width="2"/>
+                    
+                    <!-- Alert signs -->
+                    <circle cx="150" cy="320" r="30" fill="#ef4444" opacity="0.8"/>
+                    <text x="150" y="330" font-family="Arial" font-weight="bold" font-size="30" fill="white" text-anchor="middle">!</text>
+                    
+                    <circle cx="450" cy="80" r="30" fill="#10b981" opacity="0.8"/>
+                    <text x="450" y="90" font-family="Arial" font-weight="bold" font-size="30" fill="white" text-anchor="middle">✓</text>
+                    
+                    <!-- Connection lines -->
+                    <path d="M150,290 Q250,250 350,175" stroke="#6366f1" stroke-width="2" fill="none" stroke-dasharray="5,5"/>
+                    <path d="M450,110 Q450,140 430,170" stroke="#10b981" stroke-width="2" fill="none" stroke-dasharray="5,5"/>
+                    
+                    <!-- Data points -->
+                    <circle cx="250" cy="100" r="5" fill="#f59e0b"/>
+                    <circle cx="300" cy="80" r="5" fill="#f59e0b"/>
+                    <circle cx="350" cy="110" r="5" fill="#f59e0b"/>
+                    <circle cx="400" cy="70" r="5" fill="#f59e0b"/>
+                    <circle cx="280" cy="130" r="5" fill="#f59e0b"/>
+                    <circle cx="320" cy="120" r="5" fill="#f59e0b"/>
+                </svg>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row my-5 py-5">
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-robot fa-3x text-primary"></i>
+                    </div>
+                    <h3 class="card-title">Machine Learning</h3>
+                    <p class="card-text">Our advanced algorithms analyze transaction patterns and detect anomalies in real-time.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-chart-line fa-3x text-primary"></i>
+                    </div>
+                    <h3 class="card-title">Data Visualization</h3>
+                    <p class="card-text">Interactive charts and graphs help you understand your spending patterns and identify suspicious activities.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-bell fa-3x text-primary"></i>
+                    </div>
+                    <h3 class="card-title">Instant Alerts</h3>
+                    <p class="card-text">Get notified immediately when our system detects potentially fraudulent transactions on your account.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row my-5 py-3">
+        <div class="col-md-12 text-center">
+            <h2 class="mb-4">How It Works</h2>
+        </div>
+        <div class="col-md-3">
+            <div class="d-flex flex-column align-items-center">
+                <div class="p-3 mb-3 rounded-circle bg-primary text-white">
+                    <i class="fas fa-database fa-2x"></i>
+                </div>
+                <h5>Data Collection</h5>
+                <p class="text-center">Transaction data is securely collected and processed.</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="d-flex flex-column align-items-center">
+                <div class="p-3 mb-3 rounded-circle bg-primary text-white">
+                    <i class="fas fa-cogs fa-2x"></i>
+                </div>
+                <h5>Analysis</h5>
+                <p class="text-center">Advanced ML algorithms analyze patterns and detect anomalies.</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="d-flex flex-column align-items-center">
+                <div class="p-3 mb-3 rounded-circle bg-primary text-white">
+                    <i class="fas fa-exclamation-triangle fa-2x"></i>
+                </div>
+                <h5>Detection</h5>
+                <p class="text-center">Suspicious transactions are identified and flagged.</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="d-flex flex-column align-items-center">
+                <div class="p-3 mb-3 rounded-circle bg-primary text-white">
+                    <i class="fas fa-shield-alt fa-2x"></i>
+                </div>
+                <h5>Protection</h5>
+                <p class="text-center">Your financial security is preserved through early detection.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

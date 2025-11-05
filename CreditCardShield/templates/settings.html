@@ -1,0 +1,190 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="container">
+    <h1 class="mb-4"><i class="fas fa-cog me-2"></i>User Settings</h1>
+    
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-transparent border-0">
+                    <h5 class="card-title mb-0">Notification Preferences</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="notify_on_flagged" name="notify_on_flagged" {% if current_user.notify_on_flagged %}checked{% endif %}>
+                            <label class="form-check-label" for="notify_on_flagged">
+                                Receive notifications for flagged transactions
+                            </label>
+                            <small class="form-text text-muted d-block mt-1">
+                                You'll be notified when a transaction is flagged as potentially fraudulent.
+                            </small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="notify_threshold" class="form-label">Risk Threshold for Notifications</label>
+                            <div class="row align-items-center">
+                                <div class="col-md-8">
+                                    <input type="range" class="form-range" min="0" max="1" step="0.05" id="notify_threshold" name="notify_threshold" value="{{ current_user.notify_threshold }}">
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" id="threshold_display" value="{{ (current_user.notify_threshold * 100)|round|int }}" min="0" max="100">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <small class="form-text text-muted">
+                                Transactions with risk scores above this threshold will trigger notifications.
+                            </small>
+                        </div>
+                        
+                        <hr class="my-4">
+                        
+                        <h6 class="mb-3">Notification Methods</h6>
+                        
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="notify_email" name="notify_email" {% if current_user.notify_email %}checked{% endif %}>
+                            <label class="form-check-label" for="notify_email">
+                                Email Notifications
+                            </label>
+                            <small class="form-text text-muted d-block mt-1">
+                                Notifications will be sent to: {{ current_user.email }}
+                            </small>
+                        </div>
+                        
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="notify_sms" name="notify_sms" {% if current_user.notify_sms %}checked{% endif %}>
+                            <label class="form-check-label" for="notify_sms">
+                                SMS Notifications
+                            </label>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="phone_number" class="form-label">Phone Number for SMS</label>
+                            <input type="tel" class="form-control" id="phone_number" name="phone_number" placeholder="+1 (555) 123-4567" value="{{ current_user.phone_number or '' }}">
+                            <small class="form-text text-muted">
+                                We'll only use this number for fraud alerts.
+                            </small>
+                        </div>
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-1"></i> Save Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-0">
+                    <h5 class="card-title mb-0">Account Security</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('change_password') }}">
+                        <div class="mb-3">
+                            <label for="current_password" class="form-label">Current Password</label>
+                            <input type="password" class="form-control" id="current_password" name="current_password" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="new_password" class="form-label">New Password</label>
+                            <input type="password" class="form-control" id="new_password" name="new_password" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="confirm_password" class="form-label">Confirm New Password</label>
+                            <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+                        </div>
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="submit" class="btn btn-outline-primary">
+                                <i class="fas fa-lock me-1"></i> Change Password
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-transparent border-0">
+                    <h5 class="card-title mb-0">Account Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label text-muted">Username</label>
+                        <p class="mb-0">{{ current_user.username }}</p>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label text-muted">Email Address</label>
+                        <p class="mb-0">{{ current_user.email }}</p>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label text-muted">Member Since</label>
+                        <p class="mb-0">{{ current_user.created_at.strftime('%B %d, %Y') }}</p>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label text-muted">Transaction Count</label>
+                        <p class="mb-0">{{ current_user.transactions.count() }}</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card border-0 shadow-sm bg-primary-subtle">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="fas fa-shield-alt me-2"></i>Security Tips
+                    </h5>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            Use a strong, unique password
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            Enable notifications for suspicious activity
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            Regularly review your transactions
+                        </li>
+                        <li>
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            Report any suspicious activity immediately
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Sync the range slider with the number input
+    const thresholdSlider = document.getElementById('notify_threshold');
+    const thresholdDisplay = document.getElementById('threshold_display');
+    
+    thresholdSlider.addEventListener('input', function() {
+        thresholdDisplay.value = Math.round(this.value * 100);
+    });
+    
+    thresholdDisplay.addEventListener('input', function() {
+        let value = parseInt(this.value);
+        if (isNaN(value)) value = 0;
+        if (value < 0) value = 0;
+        if (value > 100) value = 100;
+        
+        thresholdSlider.value = value / 100;
+        this.value = value;
+    });
+</script>
+{% endblock %}
